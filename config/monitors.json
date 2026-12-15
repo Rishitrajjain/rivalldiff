@@ -1,0 +1,20 @@
+[
+  {
+    "id": "linear-pricing",
+    "name": "Linear",
+    "url": "https://linear.app/pricing",
+    "category": "Project Management"
+  },
+  {
+    "id": "vercel-pricing",
+    "name": "Vercel",
+    "url": "https://vercel.com/pricing",
+    "category": "Cloud Hosting"
+  },
+  {
+    "id": "resend-pricing",
+    "name": "Resend",
+    "url": "https://resend.com/pricing",
+    "category": "Developer Email"
+  }
+]

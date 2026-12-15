@@ -1,0 +1,10 @@
+node_modules/
+.next/
+out/
+.env
+.env.local
+data/waitlist.json
+data/snapshots/*.json
+!data/snapshots/.gitkeep
+*.log
+.DS_Store
