@@ -35,15 +35,21 @@ export async function saveWaitlistLead(
   };
 
   // Option A: Supabase free tier (production Vercel)
+  // Supports both new `sb_secret_...` keys (apikey header only) and legacy JWT `service_role` keys
   if (process.env.SUPABASE_URL && process.env.SUPABASE_SERVICE_ROLE_KEY) {
+    const secretKey = process.env.SUPABASE_SERVICE_ROLE_KEY.trim();
+    const headers: Record<string, string> = {
+      apikey: secretKey,
+      "Content-Type": "application/json",
+      Prefer: "return=minimal",
+    };
+    if (!secretKey.startsWith("sb_secret_")) {
+      headers.Authorization = `Bearer ${secretKey}`;
+    }
+
     const res = await fetch(`${process.env.SUPABASE_URL}/rest/v1/waitlist_leads`, {
       method: "POST",
-      headers: {
-        apikey: process.env.SUPABASE_SERVICE_ROLE_KEY,
-        Authorization: `Bearer ${process.env.SUPABASE_SERVICE_ROLE_KEY}`,
-        "Content-Type": "application/json",
-        Prefer: "return=minimal",
-      },
+      headers,
       body: JSON.stringify({
         id: entry.id,
         email: entry.email,
