@@ -182,9 +182,10 @@ export function extractSemanticSnapshot(
       const text = cleanText($(el).text());
       if (
         text.length >= 3 &&
-        text.length <= 42 &&
+        text.length <= 36 &&
+        !text.includes("?") &&
         CTA_VERBS.test(text) &&
-        !/cookie|privacy|terms|log\s*in|sign\s*in/i.test(text)
+        !/cookie|privacy|terms|log\s*in|sign\s*in|paid vs free/i.test(text)
       ) {
         ctaSet.add(text);
       }
@@ -296,27 +297,49 @@ function extractPricingTiers($: cheerio.CheerioAPI): PricingTier[] {
     const nestedHeadingsCount = node.find("h2, h3").length;
     if (nestedHeadingsCount > 2) return;
 
-    const rawName = cleanText(headings.first().text());
+    let rawName = cleanText(headings.first().text())
+      .replace(/(?:most\s+popular|recommended|popular|best\s+value)$/i, "")
+      .trim();
+
+    // Ignore FAQ questions, long marketing headings, and footer navigation blocks
     if (
-      /pricing|plans|compare|frequently|questions|trusted by|features/i.test(rawName) &&
-      !TIER_NAME_HINTS.test(rawName)
+      !rawName ||
+      rawName.includes("?") ||
+      rawName.endsWith(".") ||
+      rawName.split(/\s+/).length > 4 ||
+      /^(?:why|how|what|explore|resources|company|product|legal|pricing|plans|compare|frequently|questions|trusted by|features|ready to|get started)\b/i.test(
+        rawName
+      )
     ) {
       return;
     }
 
-    // Look for a price inside the card
+    // Look for a numeric price or explicit Free/Custom price label (excluding button CTAs like "Start free trial")
     const priceElementText = cleanText(
       node
         .find("[class*='price' i], [data-price], strong, span, p, div")
         .filter((__, p) => {
+          if ($(p).closest("a, button").length > 0) return false;
           const t = cleanText($(p).text());
-          return t.length <= 60 && (PRICE_REGEX.test(t) || FREE_OR_CUSTOM_REGEX.test(t));
+          if (t.length > 48) return false;
+          PRICE_REGEX.lastIndex = 0;
+          if (PRICE_REGEX.test(t)) return true;
+          return /^(?:\$0|free(?:\s+forever)?|custom(?:\s+pricing)?|contact\s+(?:sales|us)|talk\s+to\s+sales)$/i.test(
+            t
+          );
         })
         .first()
         .text()
     );
 
-    const priceInfo = normalizePriceMatch(priceElementText || fullText);
+    let priceInfo = priceElementText ? normalizePriceMatch(priceElementText) : null;
+    if (!priceInfo) {
+      // Fallback: allow numeric price anywhere in card, or explicit Custom/Free only if tier name itself signals it
+      PRICE_REGEX.lastIndex = 0;
+      if (PRICE_REGEX.test(fullText) || /\b(free|enterprise|custom|individual|hobby)\b/i.test(rawName)) {
+        priceInfo = normalizePriceMatch(fullText);
+      }
+    }
     if (!priceInfo) return;
 
     // Extract feature bullets

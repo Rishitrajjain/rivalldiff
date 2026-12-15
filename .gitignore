@@ -6,5 +6,6 @@ out/
 data/waitlist.json
 data/snapshots/*.json
 !data/snapshots/.gitkeep
+outreach/reports/
 *.log
 .DS_Store
